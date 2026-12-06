@@ -296,7 +296,7 @@ elif page=="AQI Trends":
          st.info("Showing AQI for the selected city.")
         else:
          n = 0
-        st.info("No data available for the selected filters.")
+         st.info("No data available for the selected filters.")
     top=summary.nlargest(n,"india_aqi").sort_values("india_aqi")
     fig=px.bar(top,x="india_aqi",y="city",orientation="h",color="india_aqi",color_continuous_scale=["#35D6D0","#5B9BFF","#A78BFA","#FF6B7A"],labels={"india_aqi":"Average AQI","city":"City"})
     fig.update_layout(coloraxis_showscale=False); plot(fig,"trend_city_compare")
