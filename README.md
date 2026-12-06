@@ -7,6 +7,10 @@ An interactive data analytics dashboard designed to explore air pollution patter
 
 AirPulse transforms historical air quality and weather data into meaningful insights through interactive visualizations, statistical analysis and downloadable reports.
 
+## 🚀 Live Dashboard
+
+[Launch AirPulse](https://airpulse-air-quality-analytics-fghkruwdic6qbbvqkogcvn.streamlit.app/)
+
 ## 🎯 Project Objectives
 
 - Analyze historical Air Quality Index (AQI) trends.
