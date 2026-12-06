@@ -149,6 +149,25 @@ The dashboard will open in your web browser.
 - Correlation does not establish causation.
 - The dashboard does not currently provide live AQI readings.
 
+
+## 📚 Dataset Source & Attribution
+
+- **Dataset:** India Daily Weather & Air Quality (Auto-Updated)
+- **Creator:** akshaykarthickms007
+- **Platform:** Kaggle
+- **License:** Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+[Original Dataset](https://www.kaggle.com/datasets/akshaykarthickms007/india-daily-weather-and-air-quality)
+
+[License Information](https://creativecommons.org/licenses/by/4.0/)
+
+The original datasets were cleaned, merged and processed
+for exploratory data analysis, statistical analysis and
+interactive dashboard development.
+
+The cleaned dataset is provided as
+`cleaned_air_quality.csv`.
+
 ## 👩‍💻 Author
 
 **Khushbu Parmar**
