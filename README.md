@@ -112,9 +112,29 @@ The dashboard will open in your web browser.
 - Dynamic city and date filters
 - Downloadable analytical reports
 
+
 ## 📷 Dashboard Screenshots
 
-Screenshots will be added here.
+### 🌍 Air Quality Overview
+![Overview](screenshots/overview.png)
+![Overview Details](screenshots/overview_2.png)
+
+### 📈 AQI Trend Analysis
+![AQI Trends](screenshots/aqi_trends_2.png)
+
+### 🏭 Pollutant Analysis
+![Pollutant Analysis](screenshots/pollutant_analysis.png)
+![Pollutant Explorer](screenshots/pollutant_analysis_2.png)
+![Pollutant Statistics](screenshots/pollutant_analysis_3.png)
+
+### 🌦️ Weather Analysis
+![Weather Analysis](screenshots/weather_analysis.png)
+![Correlation Heatmap](screenshots/weather_analysis_2.png)
+
+### 💡 Insights & Data
+![Insights](screenshots/insights.png)
+![Data and Reports](screenshots/insights_2.png)
+
 
 ## 📈 Future Enhancements
 
