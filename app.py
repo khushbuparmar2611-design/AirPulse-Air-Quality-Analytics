@@ -284,12 +284,24 @@ elif page=="AQI Trends":
         if "city" in filtered_df.columns:
             heading("Compare locations","City-wise AQI comparison","Select how many cities to include.")
             summary=filtered_df.groupby("city",as_index=False)["india_aqi"].mean()
-            n=st.slider("Number of cities",min_value=1,max_value=max(1,min(20,len(summary))),value=min(10,len(summary)))
-            top=summary.nlargest(n,"india_aqi").sort_values("india_aqi")
-            fig=px.bar(top,x="india_aqi",y="city",orientation="h",color="india_aqi",color_continuous_scale=["#35D6D0","#5B9BFF","#A78BFA","#FF6B7A"],labels={"india_aqi":"Average AQI","city":"City"})
-            fig.update_layout(coloraxis_showscale=False); plot(fig,"trend_city_compare")
-    else: st.warning("The dataset does not contain 'india_aqi'.")
-    if "india_aqi_category" in filtered_df.columns:
+        if len(summary) > 1:
+         n = st.slider(
+             "Number of cities",
+             min_value=1,
+             max_value=min(20, len(summary)),
+            value=min(10, len(summary))
+           )
+        elif len(summary) == 1:
+         n = 1
+         st.info("Showing AQI for the selected city.")
+        else:
+         n = 0
+        st.info("No data available for the selected filters.")
+    top=summary.nlargest(n,"india_aqi").sort_values("india_aqi")
+    fig=px.bar(top,x="india_aqi",y="city",orientation="h",color="india_aqi",color_continuous_scale=["#35D6D0","#5B9BFF","#A78BFA","#FF6B7A"],labels={"india_aqi":"Average AQI","city":"City"})
+    fig.update_layout(coloraxis_showscale=False); plot(fig,"trend_city_compare")
+else: st.warning("The dataset does not contain 'india_aqi'.")
+if "india_aqi_category" in filtered_df.columns:
         heading("Category breakdown","AQI category distribution","Record counts by category.")
         cat=filtered_df["india_aqi_category"].value_counts().rename_axis("Category").reset_index(name="Records")
         fig=px.bar(cat,x="Category",y="Records",color="Category",color_discrete_sequence=[CYAN,BLUE,PURPLE,ORANGE,RED,GREEN])
