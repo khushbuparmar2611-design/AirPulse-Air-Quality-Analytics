@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.express as px
+from pathlib import Path
 
 st.set_page_config(page_title="AirPulse | Air Quality Analytics", page_icon="🌍", layout="wide", initial_sidebar_state="expanded")
 
@@ -48,10 +49,14 @@ hr{{border-color:{BORDER}}}
 
 @st.cache_data
 def load_data():
-    data = pd.read_csv("cleaned_air_quality.csv")
+    data = pd.read_csv(Path(__file__).resolve().parent / "cleaned_air_quality.csv")
     if "date" not in data.columns:
         raise ValueError("The dataset must contain a 'date' column.")
     data["date"] = pd.to_datetime(data["date"], errors="coerce")
+    numeric_columns = ["india_aqi", "pm2_5_mean", "pm10_mean", "no2_mean", "so2_mean", "o3_8h_max", "co_8h_max", "temperature_2m_mean", "relative_humidity_2m_mean", "wind_speed_10m_max", "precipitation_sum"]
+    for column in numeric_columns:
+        if column in data.columns:
+            data[column] = pd.to_numeric(data[column], errors="coerce").replace([np.inf, -np.inf], np.nan)
     return data.dropna(subset=["date"]).copy()
 
 try:
@@ -143,10 +148,13 @@ if page=="Overview":
     with left:
         heading("Trend monitor","AQI over time","Daily average AQI for the selected period.")
         if aqi_ok:
-            daily=filtered_df.groupby("date",as_index=False)["india_aqi"].mean()
-            fig=px.area(daily,x="date",y="india_aqi",color_discrete_sequence=[CYAN],labels={"date":"Date","india_aqi":"Average AQI"})
-            fig.update_traces(line=dict(width=2.5,color=CYAN),fillcolor="rgba(53,214,208,.13)",hovertemplate="%{x|%d %b %Y}<br>AQI: %{y:.1f}<extra></extra>")
-            plot(fig,"overview_trend")
+            daily=filtered_df.groupby("date",as_index=False)["india_aqi"].mean().dropna(subset=["india_aqi"])
+            if not daily.empty:
+                fig=px.area(daily,x="date",y="india_aqi",color_discrete_sequence=[CYAN],labels={"date":"Date","india_aqi":"Average AQI"})
+                fig.update_traces(line=dict(width=2.5,color=CYAN),fillcolor="rgba(53,214,208,.13)",hovertemplate="%{x|%d %b %Y}<br>AQI: %{y:.1f}<extra></extra>")
+                plot(fig,"overview_trend")
+            else:
+                st.info("No valid AQI measurements available.")
         else: st.info("The dataset does not contain 'india_aqi'.")
     with right:
         heading("Category mix","AQI category distribution","Records by AQI category.")
@@ -264,48 +272,55 @@ if page=="Overview":
     st.markdown("---")
     heading("City leaderboard","Cities with the highest average AQI","Ranking based on the currently selected records.")
     if aqi_ok and "city" in filtered_df.columns:
-        city_summary=filtered_df.groupby("city",as_index=False)["india_aqi"].mean().sort_values("india_aqi",ascending=False).head(10).sort_values("india_aqi")
-        fig=px.bar(city_summary,x="india_aqi",y="city",orientation="h",color="india_aqi",color_continuous_scale=["#35D6D0","#5B9BFF","#A78BFA","#FF6B7A"],labels={"india_aqi":"Average AQI","city":"City"})
-        fig.update_layout(coloraxis_showscale=False); plot(fig,"overview_city_rank")
+        city_summary=filtered_df.groupby("city",as_index=False)["india_aqi"].mean().dropna(subset=["india_aqi"]).sort_values("india_aqi",ascending=False).head(10).sort_values("india_aqi")
+        if not city_summary.empty:
+            fig=px.bar(city_summary,x="india_aqi",y="city",orientation="h",color="india_aqi",color_continuous_scale=["#35D6D0","#5B9BFF","#A78BFA","#FF6B7A"],labels={"india_aqi":"Average AQI","city":"City"})
+            fig.update_layout(coloraxis_showscale=False); plot(fig,"overview_city_rank")
+        else:
+            st.info("No valid city AQI measurements available.")
 
 elif page=="AQI Trends":
     heading("Historical patterns","AQI trend analysis","Explore changes over time and compare average air quality across cities.")
     if aqi_ok:
-        granularity = st.radio(
-    "Trend grouping",
-    ["Daily", "Monthly", "Yearly"],
-    horizontal=True
-)
-        temp=filtered_df.copy()
-        temp["period"]=temp["date"].dt.to_period("M").dt.to_timestamp() if granularity=="Monthly" else temp["date"].dt.to_period("Y").dt.to_timestamp() if granularity=="Yearly" else temp["date"].dt.floor("D")
-        trend=temp.groupby("period",as_index=False)["india_aqi"].mean()
-        fig=px.line(trend,x="period",y="india_aqi",markers=True,color_discrete_sequence=[CYAN],labels={"period":granularity,"india_aqi":"Average AQI"})
-        fig.update_traces(line=dict(width=3),marker=dict(size=5)); plot(fig,"trend_detail")
+        granularity = st.radio("Trend grouping", ["Daily", "Monthly", "Yearly"], horizontal=True)
+        temp = filtered_df.copy()
+        temp["period"] = temp["date"].dt.to_period("M").dt.to_timestamp() if granularity == "Monthly" else temp["date"].dt.to_period("Y").dt.to_timestamp() if granularity == "Yearly" else temp["date"].dt.floor("D")
+        trend = temp.groupby("period", as_index=False)["india_aqi"].mean().dropna(subset=["india_aqi"])
+        if not trend.empty:
+            fig = px.line(trend, x="period", y="india_aqi", markers=True, color_discrete_sequence=[CYAN], labels={"period":granularity,"india_aqi":"Average AQI"})
+            fig.update_traces(line=dict(width=3), marker=dict(size=5))
+            plot(fig,"trend_detail")
+        else:
+            st.info("No valid AQI measurements for the selected filters.")
         if "city" in filtered_df.columns:
             heading("Compare locations","City-wise AQI comparison","Select how many cities to include.")
-            summary=filtered_df.groupby("city",as_index=False)["india_aqi"].mean()
-        if len(summary) > 1:
-         n = st.slider(
-             "Number of cities",
-             min_value=1,
-             max_value=min(20, len(summary)),
-            value=min(10, len(summary))
-           )
-        elif len(summary) == 1:
-         n = 1
-         st.info("Showing AQI for the selected city.")
+            summary = filtered_df.groupby("city", as_index=False)["india_aqi"].mean().dropna(subset=["india_aqi"])
+            if len(summary) > 1:
+                n = st.slider("Number of cities", min_value=1, max_value=min(20,len(summary)), value=min(10,len(summary)))
+            elif len(summary) == 1:
+                n = 1
+                st.info("Showing AQI for the selected city.")
+            else:
+                n = 0
+                st.info("No valid city AQI data for the selected filters.")
+            if n > 0:
+                top = summary.nlargest(n,"india_aqi").sort_values("india_aqi")
+                fig = px.bar(top,x="india_aqi",y="city",orientation="h",color="india_aqi",color_continuous_scale=["#35D6D0","#5B9BFF","#A78BFA","#FF6B7A"],labels={"india_aqi":"Average AQI","city":"City"})
+                fig.update_layout(coloraxis_showscale=False)
+                plot(fig,"trend_city_compare")
         else:
-         n = 0
-         st.info("No data available for the selected filters.")
-    top=summary.nlargest(n,"india_aqi").sort_values("india_aqi")
-    fig=px.bar(top,x="india_aqi",y="city",orientation="h",color="india_aqi",color_continuous_scale=["#35D6D0","#5B9BFF","#A78BFA","#FF6B7A"],labels={"india_aqi":"Average AQI","city":"City"})
-    fig.update_layout(coloraxis_showscale=False); plot(fig,"trend_city_compare")
-else: st.warning("The dataset does not contain 'india_aqi'.")
-if "india_aqi_category" in filtered_df.columns:
+            st.info("City information is unavailable.")
+    else:
+        st.warning("The dataset does not contain 'india_aqi'.")
+    if "india_aqi_category" in filtered_df.columns:
         heading("Category breakdown","AQI category distribution","Record counts by category.")
-        cat=filtered_df["india_aqi_category"].value_counts().rename_axis("Category").reset_index(name="Records")
-        fig=px.bar(cat,x="Category",y="Records",color="Category",color_discrete_sequence=[CYAN,BLUE,PURPLE,ORANGE,RED,GREEN])
-        fig.update_layout(showlegend=False); plot(fig,"trend_category_bar")
+        cat = filtered_df["india_aqi_category"].value_counts().rename_axis("Category").reset_index(name="Records")
+        if not cat.empty:
+            fig = px.bar(cat,x="Category",y="Records",color="Category",color_discrete_sequence=[CYAN,BLUE,PURPLE,ORANGE,RED,GREEN])
+            fig.update_layout(showlegend=False)
+            plot(fig,"trend_category_bar")
+        else:
+            st.info("No AQI category records available.")
 
 
 elif page=="Pollutant Analysis":
@@ -350,7 +365,7 @@ elif page=="Pollutant Analysis":
                 "Average particulate matter measurements."
             )
 
-            if particulate:
+            if particulate and pollutant_data[particulate].notna().any().any():
                 data = pollutant_data[particulate].mean().dropna()
                 data = data.rename_axis("Pollutant").reset_index(
                     name="Average value"
@@ -381,7 +396,7 @@ elif page=="Pollutant Analysis":
                 plot(fig, "particulate")
 
             else:
-                st.info("Particulate matter columns are unavailable.")
+                st.info("No valid particulate matter measurements available.")
 
         # Gaseous pollutants
         with b:
@@ -391,7 +406,7 @@ elif page=="Pollutant Analysis":
                 "Average levels of available gaseous pollutants."
             )
 
-            if gases:
+            if gases and pollutant_data[gases].notna().any().any():
                 data = pollutant_data[gases].mean().dropna()
                 data = data.rename_axis("Pollutant").reset_index(
                     name="Average value"
@@ -424,7 +439,7 @@ elif page=="Pollutant Analysis":
                 plot(fig, "gases")
 
             else:
-                st.info("Gaseous pollutant columns are unavailable.")
+                st.info("No valid gaseous pollutant measurements available.")
 
         st.markdown("---")
 
